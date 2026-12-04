@@ -56,14 +56,19 @@ public sealed class FolderSyncService
                 EnsureNoLinkedParents(targetFolder, parent);
                 Directory.CreateDirectory(parent);
                 var length = new FileInfo(file).Length;
+                var temporary = target + ".nexus-import-" + Guid.NewGuid().ToString("N") + ".tmp";
                 try
                 {
-                    await using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-                    await using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
-                    await input.CopyToAsync(output, cancellationToken);
-                    copied++; bytes += length;
+                    await using (var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true))
+                    await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+                        await input.CopyToAsync(output, cancellationToken);
+                    try { File.Move(temporary, target, overwrite: false); copied++; bytes += length; }
+                    catch (IOException) when (File.Exists(target)) { skipped++; }
                 }
-                catch (IOException) when (File.Exists(target)) { skipped++; }
+                finally
+                {
+                    if (File.Exists(temporary)) File.Delete(temporary);
+                }
             }
         }
         return new FolderSyncImportResult(destination, copied, skipped, bytes);
