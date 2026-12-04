@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly MinecraftVersionService _versionService;
     private readonly InstanceService _instanceService;
     private readonly ModrinthClient _modrinthClient;
+    private readonly ModrinthInstallService _modrinthInstallService;
     private readonly MinecraftDirectoryService _directoryService = new();
     private readonly FolderSyncService _folderSyncService = new();
 
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
         _versionService = new MinecraftVersionService(_httpClient);
         _instanceService = new InstanceService();
         _modrinthClient = new ModrinthClient(_httpClient);
+        _modrinthInstallService = new ModrinthInstallService(_httpClient);
         Loaded += MainWindow_Loaded;
         Closed += (_, _) => _httpClient.Dispose();
     }
@@ -67,6 +69,7 @@ public partial class MainWindow : Window
             {
                 "getVersions" => await GetVersionsAsync(),
                 "searchMods" => await SearchModsAsync(parameters),
+                "installMod" => await InstallModAsync(parameters),
                 "getInstances" => await _instanceService.GetInstancesAsync(),
                 "getDefaultMinecraftDirectory" => new { path = _directoryService.GetDefaultMinecraftDirectory() },
                 "previewSync" => await PreviewSyncAsync(parameters),
@@ -102,6 +105,20 @@ public partial class MainWindow : Window
             x.ProjectId, x.Slug, x.Title, x.Description, x.Author, x.Categories,
             x.Downloads, iconUrl = x.IconUrl?.ToString()
         }).ToArray() };
+    }
+
+    private async Task<object> InstallModAsync(JsonElement p)
+    {
+        var projectId = p.GetProperty("projectId").GetString() ?? "";
+        var instanceId = p.GetProperty("instanceId").GetString() ?? "";
+        var instances = await _instanceService.GetInstancesAsync();
+        var instance = instances.SingleOrDefault(x => string.Equals(x.Id, instanceId, StringComparison.Ordinal));
+        if (instance is null) throw new InvalidOperationException("Choose a valid NEXUS instance.");
+        var root = Path.GetFullPath(_instanceService.InstancesRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var directory = Path.GetFullPath(instance.Directory);
+        if (!directory.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The selected instance path is outside NEXUS storage.");
+        return await _modrinthInstallService.InstallAsync(projectId, instance);
     }
 
     private async Task<object> PreviewSyncAsync(JsonElement p)
