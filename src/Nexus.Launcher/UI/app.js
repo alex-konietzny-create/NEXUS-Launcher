@@ -69,6 +69,22 @@
     } catch(e) {setText("instances-status","Could not load instances: "+e.message);}
   }
   document.getElementById("refresh-instances")?.addEventListener("click",loadInstances);
+
+  document.getElementById("use-default-folder")?.addEventListener("click",async()=>{
+    try {const result=await invoke("getDefaultMinecraftDirectory");document.getElementById("sync-source").value=result.path;setText("sync-status","Default Minecraft folder located. Choose folders and preview.");}
+    catch(e){setText("sync-status","Could not locate the default folder: "+e.message);}
+  });
+  document.getElementById("preview-sync")?.addEventListener("click",async()=>{
+    const source=document.getElementById("sync-source").value.trim();
+    const folders=[...document.querySelectorAll(".sync-checks input:checked")].map(x=>x.value);
+    const output=document.getElementById("sync-preview");
+    setText("sync-status","Scanning selected folders safely…");output.innerHTML="";
+    try {
+      const result=await invoke("previewSync",{source,folders});
+      output.innerHTML=result.folders.map(f=>'<div class="version-row"><div><strong>'+escapeHtml(f.name)+'</strong><small>'+Number(f.fileCount).toLocaleString()+' files · '+(f.totalBytes/1048576).toFixed(1)+' MB</small></div><span class="coming-pill">PREVIEW</span></div>').join("");
+      setText("sync-status",result.totalFiles.toLocaleString()+" files · "+(result.totalBytes/1048576).toFixed(1)+" MB total. Preview only — no files were changed.");
+    } catch(e){setText("sync-status","Preview failed: "+e.message);}
+  });
   document.getElementById("create-instance")?.addEventListener("click",async()=>{
     const name=document.getElementById("instance-name").value.trim();
     const version=document.getElementById("instance-version").value.trim();
