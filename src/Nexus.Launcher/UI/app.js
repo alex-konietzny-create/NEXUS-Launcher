@@ -54,11 +54,23 @@
     try {
       const data=await invoke("searchMods",{query,version,loader});
       setText("mod-status",data.totalHits+" projects found · Showing "+data.hits.length+" results");
-      results.innerHTML=data.hits.map(mod=>'<article class="mod-card">'+(mod.iconUrl?'<img class="mod-icon" src="'+escapeHtml(mod.iconUrl)+'" alt="">':'<div class="mod-icon mod-icon-empty">✳</div>')+'<div class="mod-copy"><strong>'+escapeHtml(mod.title)+'</strong><small>by '+escapeHtml(mod.author)+' · '+Number(mod.downloads).toLocaleString()+' downloads</small><p>'+escapeHtml(mod.description)+'</p><div class="mod-tags">'+(mod.categories||[]).slice(0,4).map(x=>'<span>'+escapeHtml(x)+'</span>').join("")+'</div></div><a class="mod-link" href="https://modrinth.com/mod/'+encodeURIComponent(mod.slug)+'" target="_blank" rel="noopener">View ↗</a></article>').join("") || '<div class="tool-status">No mods matched those filters.</div>';
+      results.innerHTML=data.hits.map(mod=>'<article class="mod-card">'+(mod.iconUrl?'<img class="mod-icon" src="'+escapeHtml(mod.iconUrl)+'" alt="">':'<div class="mod-icon mod-icon-empty">✳</div>')+'<div class="mod-copy"><strong>'+escapeHtml(mod.title)+'</strong><small>by '+escapeHtml(mod.author)+' · '+Number(mod.downloads).toLocaleString()+' downloads</small><p>'+escapeHtml(mod.description)+'</p><div class="mod-tags">'+(mod.categories||[]).slice(0,4).map(x=>'<span>'+escapeHtml(x)+'</span>').join("")+'</div></div><a class="mod-link" href="https://modrinth.com/mod/'+encodeURIComponent(mod.slug)+'" target="_blank" rel="noopener">View ↗</a><button class="secondary-button install-mod" data-project="'+escapeHtml(mod.projectId)+'">Install</button></article>').join("") || '<div class="tool-status">No mods matched those filters.</div>';
     } catch(e) {setText("mod-status","Search failed: "+e.message);}
   }
   document.getElementById("mod-search-button")?.addEventListener("click",searchMods);
   document.getElementById("mod-search")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchMods();});
+  document.getElementById("mod-results")?.addEventListener("click",async event=>{
+    const button=event.target.closest(".install-mod");
+    if(!button)return;
+    const instanceId=document.getElementById("mod-instance").value;
+    if(!instanceId){setText("mod-status","Choose a target instance first.");return;}
+    button.disabled=true;button.textContent="Installing…";
+    try{
+      const result=await invoke("installMod",{projectId:button.dataset.project,instanceId});
+      button.textContent="Installed";
+      setText("mod-status","Installed "+result.installedFiles+" file(s) in "+result.instanceName+": "+result.installedProjects.join(", "));
+    }catch(e){button.disabled=false;button.textContent="Retry";setText("mod-status","Install failed: "+e.message);}
+  });
 
   async function loadInstances() {
     setText("instances-status","Loading your NEXUS instances…");
