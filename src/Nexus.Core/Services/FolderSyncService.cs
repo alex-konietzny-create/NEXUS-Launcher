@@ -1,3 +1,5 @@
+using Nexus.Core.Models;
+
 namespace Nexus.Core.Services;
 
 public sealed record FolderSyncImportResult(string DestinationDirectory, int CopiedFiles, int SkippedExistingFiles, long CopiedBytes);
@@ -51,8 +53,8 @@ public sealed class FolderSyncService
                 if (!target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("A file path escaped the selected folder.");
                 var parent = Path.GetDirectoryName(target)!;
-                Directory.CreateDirectory(parent);
                 EnsureNoLinkedParents(targetFolder, parent);
+                Directory.CreateDirectory(parent);
                 var length = new FileInfo(file).Length;
                 try
                 {
