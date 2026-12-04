@@ -28,6 +28,7 @@ Tagged releases (`v*`) are published as a self-contained Windows x64 single-file
 - Official Mojang release manifest lookup.
 - Modrinth project search with Minecraft version and loader filters.
 - Install listed Modrinth mod files into a selected Fabric/Forge/NeoForge/Quilt instance, with required project dependencies and no-overwrite file handling.
+- Manage installed JAR mods per instance: list files, enable/disable by safely renaming `.jar` to `.jar.disabled`, and remove files after confirmation. Linked mods folders and linked files are not followed.
 - Create and list isolated local NEXUS instance folders.
 - Preview selected folders from an existing Minecraft directory.
 - Import selected files into an instance after a fresh preview and explicit confirmation. Existing files are never overwritten; symbolic links and junctions are skipped/rejected. This import is non-destructive to the source, but it does not yet create a separate backup archive.
