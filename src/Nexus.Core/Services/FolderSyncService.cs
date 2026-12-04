@@ -1,89 +1,133 @@
-using Nexus.Core.Models;
-
 namespace Nexus.Core.Services;
+
+public sealed record FolderSyncImportResult(string DestinationDirectory, int CopiedFiles, int SkippedExistingFiles, long CopiedBytes);
 
 public sealed class FolderSyncService
 {
     private static readonly HashSet<string> AllowedFolders = new(StringComparer.OrdinalIgnoreCase)
+        { "mods", "config", "resourcepacks", "shaderpacks", "saves", "screenshots" };
+
+    public Task<FolderSyncPreview> PreviewAsync(string sourceDirectory, IEnumerable<string> selectedFolders, CancellationToken cancellationToken = default)
     {
-        "mods", "config", "resourcepacks", "shaderpacks", "saves", "screenshots"
-    };
-
-    public Task<FolderSyncPreview> PreviewAsync(
-        string sourceDirectory,
-        IEnumerable<string> selectedFolders,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(sourceDirectory))
-            throw new ArgumentException("Choose a Minecraft folder first.", nameof(sourceDirectory));
-
-        var root = Path.GetFullPath(sourceDirectory);
-        if (!Directory.Exists(root))
-            throw new DirectoryNotFoundException("The selected Minecraft folder does not exist.");
-
-        var selected = selectedFolders
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        if (selected.Length == 0 || selected.Any(name => !AllowedFolders.Contains(name)))
-            throw new ArgumentException("Choose at least one supported Minecraft folder.", nameof(selectedFolders));
-
+        var root = ValidateRoot(sourceDirectory);
+        var selected = ValidateFolders(selectedFolders);
         var previews = new List<FolderSyncFolderPreview>();
         foreach (var folder in selected)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var folderPath = Path.Combine(root, folder);
-            if (!Directory.Exists(folderPath))
-                continue;
-
-            var (count, bytes) = CountFilesWithoutFollowingLinks(folderPath, cancellationToken);
+            var path = Path.Combine(root, folder);
+            if (!Directory.Exists(path)) continue;
+            var (count, bytes) = CountFiles(path, cancellationToken);
             previews.Add(new FolderSyncFolderPreview(folder, count, bytes));
         }
-
-        return Task.FromResult(new FolderSyncPreview(
-            root,
-            previews,
-            previews.Sum(item => item.FileCount),
-            previews.Sum(item => item.TotalBytes)));
+        return Task.FromResult(new FolderSyncPreview(root, previews, previews.Sum(x => x.FileCount), previews.Sum(x => x.TotalBytes)));
     }
 
-    private static (int Count, long Bytes) CountFilesWithoutFollowingLinks(
-        string directory,
-        CancellationToken cancellationToken)
+    public async Task<FolderSyncImportResult> ImportAsync(string sourceDirectory, string destinationInstanceDirectory,
+        IEnumerable<string> selectedFolders, CancellationToken cancellationToken = default)
     {
-        var count = 0;
-        long bytes = 0;
-        var pending = new Stack<string>();
-        pending.Push(directory);
+        var source = ValidateRoot(sourceDirectory);
+        var destination = Path.GetFullPath(destinationInstanceDirectory);
+        if (!Directory.Exists(destination)) throw new DirectoryNotFoundException("The selected NEXUS instance does not exist.");
+        EnsureNotLink(destination);
+        if (SameOrNested(source, destination) || SameOrNested(destination, source))
+            throw new InvalidOperationException("Source and destination folders must be separate.");
 
-        while (pending.Count > 0)
+        var copied = 0; var skipped = 0; long bytes = 0;
+        foreach (var folder in ValidateFolders(selectedFolders))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var current = pending.Pop();
-
-            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            var sourceFolder = Path.Combine(source, folder);
+            if (!Directory.Exists(sourceFolder)) continue;
+            EnsureNotLink(sourceFolder);
+            var targetFolder = Path.Combine(destination, folder);
+            Directory.CreateDirectory(targetFolder);
+            EnsureNotLink(targetFolder);
+            foreach (var file in EnumerateSafeFiles(sourceFolder, cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var attributes = File.GetAttributes(entry);
-
-                // Do not traverse junctions or symbolic links during a preview.
-                if ((attributes & FileAttributes.ReparsePoint) != 0)
-                    continue;
-
-                if ((attributes & FileAttributes.Directory) != 0)
+                var target = Path.GetFullPath(Path.Combine(targetFolder, Path.GetRelativePath(sourceFolder, file)));
+                var prefix = Path.GetFullPath(targetFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (!target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("A file path escaped the selected folder.");
+                var parent = Path.GetDirectoryName(target)!;
+                Directory.CreateDirectory(parent);
+                EnsureNoLinkedParents(targetFolder, parent);
+                var length = new FileInfo(file).Length;
+                try
                 {
-                    pending.Push(entry);
+                    await using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+                    await using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+                    await input.CopyToAsync(output, cancellationToken);
+                    copied++; bytes += length;
                 }
-                else
-                {
-                    var info = new FileInfo(entry);
-                    count++;
-                    bytes += info.Length;
-                }
+                catch (IOException) when (File.Exists(target)) { skipped++; }
             }
         }
+        return new FolderSyncImportResult(destination, copied, skipped, bytes);
+    }
 
+    private static string ValidateRoot(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Choose a Minecraft folder first.", nameof(path));
+        var root = Path.GetFullPath(path);
+        if (!Directory.Exists(root)) throw new DirectoryNotFoundException("The selected Minecraft folder does not exist.");
+        EnsureNotLink(root);
+        return root;
+    }
+
+    private static string[] ValidateFolders(IEnumerable<string> folders)
+    {
+        var selected = folders.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (selected.Length == 0 || selected.Any(x => !AllowedFolders.Contains(x)))
+            throw new ArgumentException("Choose at least one supported Minecraft folder.", nameof(folders));
+        return selected;
+    }
+
+    private static (int Count, long Bytes) CountFiles(string root, CancellationToken token)
+    {
+        var count = 0; long bytes = 0;
+        foreach (var file in EnumerateSafeFiles(root, token)) { count++; bytes += new FileInfo(file).Length; }
         return (count, bytes);
+    }
+
+    private static IEnumerable<string> EnumerateSafeFiles(string root, CancellationToken token)
+    {
+        var pending = new Stack<string>(); pending.Push(root);
+        while (pending.Count > 0)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (var entry in Directory.EnumerateFileSystemEntries(pending.Pop()))
+            {
+                token.ThrowIfCancellationRequested();
+                var attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                if ((attributes & FileAttributes.Directory) != 0) pending.Push(entry);
+                else yield return entry;
+            }
+        }
+    }
+
+    private static void EnsureNotLink(string path)
+    {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException("Symbolic links and junctions are not supported for folder sync.");
+    }
+
+    private static void EnsureNoLinkedParents(string root, string parent)
+    {
+        var current = parent;
+        while (current.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+        {
+            if (Directory.Exists(current)) EnsureNotLink(current);
+            if (string.Equals(current, root, StringComparison.OrdinalIgnoreCase)) break;
+            current = Path.GetDirectoryName(current)!;
+        }
+    }
+
+    private static bool SameOrNested(string parent, string child)
+    {
+        var prefix = parent.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return string.Equals(parent, child, StringComparison.OrdinalIgnoreCase) || child.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 }
