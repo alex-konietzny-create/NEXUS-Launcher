@@ -15,6 +15,8 @@ public partial class MainWindow : Window
     private readonly MinecraftVersionService _versionService;
     private readonly InstanceService _instanceService;
     private readonly ModrinthClient _modrinthClient;
+    private readonly MinecraftDirectoryService _directoryService = new();
+    private readonly FolderSyncService _folderSyncService = new();
 
     public MainWindow()
     {
@@ -65,6 +67,8 @@ public partial class MainWindow : Window
                 "getVersions" => await GetVersionsAsync(),
                 "searchMods" => await SearchModsAsync(parameters),
                 "getInstances" => await _instanceService.GetInstancesAsync(),
+                "getDefaultMinecraftDirectory" => new { path = _directoryService.GetDefaultMinecraftDirectory() },
+                "previewSync" => await PreviewSyncAsync(parameters),
                 "createInstance" => await CreateInstanceAsync(parameters),
                 _ => throw new InvalidOperationException("Unknown launcher action.")
             };
@@ -96,6 +100,15 @@ public partial class MainWindow : Window
             x.ProjectId, x.Slug, x.Title, x.Description, x.Author, x.Categories,
             x.Downloads, iconUrl = x.IconUrl?.ToString()
         }).ToArray() };
+    }
+
+    private async Task<object> PreviewSyncAsync(JsonElement p)
+    {
+        var source = p.GetProperty("source").GetString() ?? "";
+        var folders = p.GetProperty("folders").EnumerateArray()
+            .Select(item => item.GetString() ?? "")
+            .ToArray();
+        return await _folderSyncService.PreviewAsync(source, folders);
     }
 
     private async Task<object> CreateInstanceAsync(JsonElement p)
