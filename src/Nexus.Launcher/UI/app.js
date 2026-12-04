@@ -8,7 +8,7 @@
     document.querySelectorAll(".nav-item[data-page]").forEach(b => b.classList.toggle("active",b.dataset.page === name));
     document.getElementById("current-section").textContent = labels[name];
     if (name === "versions") loadVersions();
-    if (name === "instances" || name === "sync") loadInstances();
+    if (name === "instances" || name === "sync" || name === "mods") loadInstances();
   }
   document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.page)));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.go)));
@@ -65,8 +65,10 @@
     try {
       const items=await invoke("getInstances");
       document.getElementById("instances-list").innerHTML=items.map(x=>'<div class="version-row"><div><strong>'+escapeHtml(x.name)+'</strong><small>Minecraft '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'<br>'+escapeHtml(x.directory)+'</small></div><span class="coming-pill">LOCAL</span></div>').join("") || '<div class="tool-status">No instances yet. Create one above to get started.</div>';
-      const destination=document.getElementById("sync-instance");
-      if(destination){const selected=destination.value;destination.innerHTML='<option value="">Choose destination instance</option>'+items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.minecraftVersion)+'</option>').join("");destination.value=selected;}
+      for(const id of ["sync-instance","mod-instance"]){
+        const destination=document.getElementById(id);
+      if(destination){const selected=destination.value;destination.innerHTML='<option value="">'+(id==="sync-instance"?"Choose destination instance":"Install target instance")+'</option>'+items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'</option>').join("");destination.value=selected;}
+      }
       setText("instances-status",items.length+" isolated instance(s) found.");
     } catch(e) {setText("instances-status","Could not load instances: "+e.message);}
   }
