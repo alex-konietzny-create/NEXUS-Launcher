@@ -15,3 +15,16 @@
 @media(max-width:1100px){.main-content{padding:0 28px}.sidebar{width:220px}.hero-core{right:10%}.hero-orbit{right:3%}}
 @media(max-width:850px){.sidebar{width:190px;padding-left:12px;padding-right:12px}.main-content{width:calc(100% - 190px);padding:0 20px}.hero-core,.hero-orbit{opacity:.35}.quick-grid{grid-template-columns:1fr}.welcome-row{align-items:flex-start;gap:15px;flex-direction:column}.date-chip{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.tool-panel{margin-top:28px;padding:22px;border:1px solid var(--border,rgba(255,255,255,.09));border-radius:18px;background:rgba(255,255,255,.025)}
+.tool-toolbar,.instance-create{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.nexus-input,.nexus-select{min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#111522;color:#f5f6fb;outline:none}
+.nexus-input{flex:1;min-width:190px}.nexus-input:focus,.nexus-select:focus{border-color:#9a78ff;box-shadow:0 0 0 3px rgba(154,120,255,.12)}
+.tool-status{color:#9ba3b7;font-size:13px;margin:16px 0}
+.mod-results,.version-list,.instance-list{display:grid;gap:10px;margin-top:12px}
+.mod-card,.version-row{display:flex;align-items:center;gap:15px;padding:14px;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(255,255,255,.025)}
+.mod-icon{width:48px;height:48px;object-fit:cover;border-radius:11px;flex-shrink:0}.mod-icon-empty{display:grid;place-items:center;background:#242039;color:#b59aff;font-size:23px}
+.mod-copy{min-width:0;flex:1}.mod-copy strong,.version-row strong{display:block;color:#f4f4fa}.mod-copy small,.version-row small{display:block;color:#939bb0;font-size:11px;margin-top:4px}.mod-copy p{font-size:12px;color:#aab1c1;margin:7px 0;line-height:1.5}.mod-tags{display:flex;gap:6px;flex-wrap:wrap}.mod-tags span{font-size:10px;color:#c5b7ff;background:#6c4ac522;padding:4px 7px;border-radius:5px}
+.mod-link{color:#bca5ff;text-decoration:none;font-size:12px;white-space:nowrap}.version-row{justify-content:space-between}.version-row>div{min-width:0;overflow-wrap:anywhere}
+.instance-create{margin-top:18px}.instance-create .nexus-input{min-width:160px}
+@media(max-width:850px){.tool-toolbar,.instance-create{align-items:stretch}.tool-toolbar>* ,.instance-create>*{width:100%}.mod-card{align-items:flex-start}}
