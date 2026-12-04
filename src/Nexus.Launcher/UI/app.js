@@ -1,25 +1,81 @@
 (() => {
-  const labels = {
-    overview: "Overview", performance: "Performance", modpacks: "Modpacks",
-    mods: "Discover Mods", versions: "Versions", instances: "My Instances",
-    sync: "Folder Sync", settings: "Settings"
-  };
-
-  function showPage(pageName) {
-    if (!labels[pageName]) return;
-    document.querySelectorAll(".page").forEach(page => {
-      page.classList.toggle("active-page", page.id === "page-" + pageName);
-    });
-    document.querySelectorAll(".nav-item[data-page]").forEach(button => {
-      button.classList.toggle("active", button.dataset.page === pageName);
-    });
-    document.getElementById("current-section").textContent = labels[pageName];
+  const labels = { overview:"Overview",performance:"Performance",modpacks:"Modpacks",mods:"Discover Mods",versions:"Versions",instances:"My Instances",sync:"Folder Sync",settings:"Settings" };
+  const pending = new Map();
+  let requestCounter = 0;
+  function showPage(name) {
+    if (!labels[name]) return;
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active-page",p.id === "page-"+name));
+    document.querySelectorAll(".nav-item[data-page]").forEach(b => b.classList.toggle("active",b.dataset.page === name));
+    document.getElementById("current-section").textContent = labels[name];
+    if (name === "versions") loadVersions();
+    if (name === "instances") loadInstances();
   }
+  document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.page)));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.go)));
 
-  document.querySelectorAll("[data-page]").forEach(button => {
-    button.addEventListener("click", () => showPage(button.dataset.page));
+  function invoke(action, parameters = {}) {
+    return new Promise((resolve,reject) => {
+      if (!window.chrome?.webview) { reject(new Error("The NEXUS desktop bridge is unavailable.")); return; }
+      const id = String(++requestCounter);
+      const timer = setTimeout(()=>{pending.delete(id);reject(new Error("The request timed out."));},20000);
+      pending.set(id,{resolve,reject,timer});
+      window.chrome.webview.postMessage({id,action,parameters});
+    });
+  }
+  if (window.chrome?.webview) window.chrome.webview.addEventListener("message",event => {
+    const message = event.data || {};
+    const item = pending.get(String(message.id));
+    if (!item) return;
+    clearTimeout(item.timer); pending.delete(String(message.id));
+    if (message.error) item.reject(new Error(message.error)); else item.resolve(message.data);
   });
-  document.querySelectorAll("[data-go]").forEach(button => {
-    button.addEventListener("click", () => showPage(button.dataset.go));
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const setText = (id,text) => {const e=document.getElementById(id);if(e)e.textContent=text;};
+
+  async function loadVersions() {
+    setText("versions-status","Fetching official Mojang release manifest…");
+    try {
+      const result = await invoke("getVersions");
+      const list = document.getElementById("versions-list");
+      const filter = document.getElementById("mod-version");
+      if(filter && filter.options.length === 1) result.versions.slice(0,100).forEach(v=>filter.add(new Option(v.id,v.id)));
+      list.innerHTML = result.versions.slice(0,60).map(v=>'<div class="version-row"><div><strong>'+escapeHtml(v.id)+'</strong><small>Official release · '+escapeHtml(new Date(v.releasedAt).toLocaleDateString())+'</small></div><span class="coming-pill">RELEASE</span></div>').join("");
+      setText("versions-status",result.versions.length+" official release versions available. Latest: "+result.latestRelease);
+    } catch(e) {setText("versions-status","Could not load versions: "+e.message);}
+  }
+  document.getElementById("refresh-versions")?.addEventListener("click",loadVersions);
+
+  async function searchMods() {
+    const query=document.getElementById("mod-search").value;
+    const version=document.getElementById("mod-version").value;
+    const loader=document.getElementById("mod-loader").value;
+    const results=document.getElementById("mod-results");
+    setText("mod-status","Searching Modrinth…"); results.innerHTML="";
+    try {
+      const data=await invoke("searchMods",{query,version,loader});
+      setText("mod-status",data.totalHits+" projects found · Showing "+data.hits.length+" results");
+      results.innerHTML=data.hits.map(mod=>'<article class="mod-card">'+(mod.iconUrl?'<img class="mod-icon" src="'+escapeHtml(mod.iconUrl)+'" alt="">':'<div class="mod-icon mod-icon-empty">✳</div>')+'<div class="mod-copy"><strong>'+escapeHtml(mod.title)+'</strong><small>by '+escapeHtml(mod.author)+' · '+Number(mod.downloads).toLocaleString()+' downloads</small><p>'+escapeHtml(mod.description)+'</p><div class="mod-tags">'+(mod.categories||[]).slice(0,4).map(x=>'<span>'+escapeHtml(x)+'</span>').join("")+'</div></div><a class="mod-link" href="https://modrinth.com/mod/'+encodeURIComponent(mod.slug)+'" target="_blank" rel="noopener">View ↗</a></article>').join("") || '<div class="tool-status">No mods matched those filters.</div>';
+    } catch(e) {setText("mod-status","Search failed: "+e.message);}
+  }
+  document.getElementById("mod-search-button")?.addEventListener("click",searchMods);
+  document.getElementById("mod-search")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchMods();});
+
+  async function loadInstances() {
+    setText("instances-status","Loading your NEXUS instances…");
+    try {
+      const items=await invoke("getInstances");
+      document.getElementById("instances-list").innerHTML=items.map(x=>'<div class="version-row"><div><strong>'+escapeHtml(x.name)+'</strong><small>Minecraft '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'<br>'+escapeHtml(x.directory)+'</small></div><span class="coming-pill">LOCAL</span></div>').join("") || '<div class="tool-status">No instances yet. Create one above to get started.</div>';
+      setText("instances-status",items.length+" isolated instance(s) found.");
+    } catch(e) {setText("instances-status","Could not load instances: "+e.message);}
+  }
+  document.getElementById("refresh-instances")?.addEventListener("click",loadInstances);
+  document.getElementById("create-instance")?.addEventListener("click",async()=>{
+    const name=document.getElementById("instance-name").value.trim();
+    const version=document.getElementById("instance-version").value.trim();
+    const loader=document.getElementById("instance-loader").value;
+    if(!name||!version){setText("instances-status","Enter an instance name and Minecraft version first.");return;}
+    setText("instances-status","Creating isolated instance…");
+    try {const created=await invoke("createInstance",{name,version,loader});setText("instances-status","Created "+created.name+" successfully.");document.getElementById("instance-name").value="";await loadInstances();}
+    catch(e){setText("instances-status","Could not create instance: "+e.message);}
   });
 })();
