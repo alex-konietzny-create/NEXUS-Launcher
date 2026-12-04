@@ -70,6 +70,7 @@ public partial class MainWindow : Window
                 "getInstances" => await _instanceService.GetInstancesAsync(),
                 "getDefaultMinecraftDirectory" => new { path = _directoryService.GetDefaultMinecraftDirectory() },
                 "previewSync" => await PreviewSyncAsync(parameters),
+                "importSync" => await ImportSyncAsync(parameters),
                 "createInstance" => await CreateInstanceAsync(parameters),
                 _ => throw new InvalidOperationException("Unknown launcher action.")
             };
@@ -118,6 +119,17 @@ public partial class MainWindow : Window
         var version = p.GetProperty("version").GetString() ?? "";
         var loader = p.GetProperty("loader").GetString() ?? "Vanilla";
         return await _instanceService.CreateInstanceAsync(name, version, loader);
+    }
+
+    private async Task<object> ImportSyncAsync(JsonElement p)
+    {
+        var source = p.GetProperty("source").GetString() ?? "";
+        var instanceId = p.GetProperty("instanceId").GetString() ?? "";
+        var folders = p.GetProperty("folders").EnumerateArray().Select(x => x.GetString() ?? "").ToArray();
+        var instances = await _instanceService.GetInstancesAsync();
+        var instance = instances.SingleOrDefault(x => string.Equals(x.Id, instanceId, StringComparison.Ordinal));
+        if (instance is null) throw new InvalidOperationException("Choose a valid NEXUS instance.");
+        return await _folderSyncService.ImportAsync(source, instance.Directory, folders);
     }
 
     private Task SendResponseAsync(string id, object? data, string? error)
