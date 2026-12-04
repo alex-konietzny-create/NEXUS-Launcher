@@ -2,7 +2,7 @@
 
 A Windows-first Minecraft launcher focused on a polished interface, safe instance management, mod discovery, and configurable performance tools.
 
-**Status:** Early development preview. The current build includes the WPF/WebView2 desktop shell, Modrinth search, official Minecraft release listing, isolated instance-folder creation, and a safe folder-sync preview/import workflow. It does **not** yet authenticate Microsoft accounts, install Minecraft or mod loaders, launch the game, or provide full performance-profile controls. Modrinth installation is available for existing modded instances; it does not install the loader itself.
+**Status:** Early development preview — not yet a playable Minecraft launcher. The current build includes the WPF/WebView2 desktop shell, Modrinth search and mod-file installation for existing modded instances, official Minecraft release listing, isolated instance-folder creation, per-instance JAR mod management, and a safe folder-sync preview/import workflow. It does **not** yet authenticate Microsoft accounts, install Minecraft or mod loaders, launch the game, or provide full performance-profile controls. Do not treat the current preview as a complete launcher.
 
 ## Stack
 - C# / .NET 10
@@ -21,7 +21,7 @@ Open `NEXUS-Launcher.sln` in Visual Studio, or run:
     dotnet build .\NEXUS-Launcher.sln -c Release
 
 ## Releases
-Tagged releases (`v*`) are published as a self-contained Windows x64 single-file executable. The release workflow uploads **only** `NEXUS Launcher.exe` as a release asset. Microsoft Edge WebView2 Runtime is still required on the target PC.
+Every successful push build also uploads a downloadable `NEXUS-Launcher-win-x64` workflow artifact containing only `NEXUS Launcher.exe` (available for 14 days). Tagged releases (`v*`) are published as a self-contained Windows x64 single-file executable. The release workflow uploads **only** `NEXUS Launcher.exe` as a release asset. Microsoft Edge WebView2 Runtime is still required on the target PC.
 
 ## Current functionality
 - Dark launcher dashboard with navigation and animated styling.
