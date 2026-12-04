@@ -106,12 +106,14 @@ public partial class MainWindow : Window
         return await _instanceService.CreateInstanceAsync(name, version, loader);
     }
 
-    private async Task SendResponseAsync(string id, object? data, string? error)
+    private Task SendResponseAsync(string id, object? data, string? error)
     {
-        if (LauncherWebView.CoreWebView2 is null) return;
-        var payload = JsonSerializer.Serialize(new { id, data, error });
+        if (LauncherWebView.CoreWebView2 is null) return Task.CompletedTask;
+        var payload = JsonSerializer.Serialize(
+            new { id, data, error },
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
         LauncherWebView.CoreWebView2.PostWebMessageAsJson(payload);
-        await Task.CompletedTask;
+        return Task.CompletedTask;
     }
 
     private static string ReadEmbeddedText(Assembly assembly, string resourceSuffix)
