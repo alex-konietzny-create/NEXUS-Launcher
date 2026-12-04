@@ -1,44 +1,46 @@
 # NEXUS Launcher
 
-A Windows-first Minecraft launcher focused on a polished interface, safe instance management, and configurable performance profiles.
+A Windows-first Minecraft launcher focused on a polished interface, safe instance management, mod discovery, and configurable performance tools.
 
-**Status:** Initial scaffold. The launcher UI shell is being built; Minecraft authentication, installation, mod discovery, and launch workflows are not implemented yet.
+**Status:** Early development preview. The current build includes the WPF/WebView2 desktop shell, Modrinth search, official Minecraft release listing, isolated instance-folder creation, and a safe folder-sync preview/import workflow. It does **not** yet authenticate Microsoft accounts, install Minecraft, download/install mods, install mod loaders, or launch the game.
 
-## Planned stack
+## Stack
 - C# / .NET 10
 - WPF desktop shell
-- Microsoft Edge WebView2 for the animated HTML/CSS/JavaScript interface
-- Separate core services for Minecraft versions, accounts, mods, performance profiles, and folder sync
+- Microsoft Edge WebView2 for the HTML/CSS/JavaScript interface
+- Separate core services for versions, instances, mod discovery, and folder sync
 
 ## Requirements
-- Windows 10/11
-- .NET 10 SDK
+- Windows 10/11 x64
 - Microsoft Edge WebView2 Runtime
 
 ## Build
-Open NEXUS-Launcher.sln in Visual Studio 2022, or run:
+Open `NEXUS-Launcher.sln` in Visual Studio, or run:
 
     dotnet restore .\NEXUS-Launcher.sln
     dotnet build .\NEXUS-Launcher.sln -c Release
 
 ## Releases
+Tagged releases (`v*`) are published as a self-contained Windows x64 single-file executable. The release workflow uploads **only** `NEXUS Launcher.exe` as a release asset. Microsoft Edge WebView2 Runtime is still required on the target PC.
 
-Tagged releases (`v*`) are published as a self-contained Windows x64 single-file executable. The release workflow uploads only `NEXUS Launcher.exe` as a release asset. Microsoft Edge WebView2 Runtime is still required on the target PC.
-
-## Project layout
-- src/Nexus.Launcher — WPF desktop host and WebView2 UI
-- src/Nexus.Launcher/UI — frontend assets
+## Current functionality
+- Dark launcher dashboard with navigation and animated styling.
+- Official Mojang release manifest lookup.
+- Modrinth project search with Minecraft version and loader filters.
+- Create and list isolated local NEXUS instance folders.
+- Preview selected folders from an existing Minecraft directory.
+- Import selected files into an instance after a fresh preview and explicit confirmation. Existing files are never overwritten; symbolic links and junctions are skipped/rejected. This import is non-destructive to the source, but it does not yet create a separate backup archive.
 
 ## Planned milestones
-1. Desktop shell and responsive dashboard
-2. Minecraft instance/version management
-3. Secure Microsoft sign-in and game launching
-4. Modrinth and CurseForge discovery and installation
-5. Performance profiles and compatibility checks
-6. Safe Minecraft-folder import/sync with backups
-7. Packaging and release automation
+1. Complete core service tests and harden folder import.
+2. Secure Microsoft sign-in and Minecraft entitlement checks.
+3. Minecraft vanilla installation and launch lifecycle.
+4. Modrinth version/dependency-aware downloads and installation.
+5. CurseForge integration subject to API access and platform terms.
+6. Performance profiles and compatible optimization suggestions.
+7. Settings, diagnostics, packaging validation, and release automation.
 
 ## Safety and data handling
-NEXUS will not ask users to enter their Microsoft password into the launcher. Account sign-in will use Microsoft's supported authentication flow. Folder sync will preview changes and create backups before modifying existing data.
+NEXUS will not ask users to enter their Microsoft password into the launcher. Account sign-in will use Microsoft's supported authentication flow. Folder sync requires a preview and confirmation, keeps the source untouched, and skips existing destination files rather than overwriting them.
 
 Performance results depend on hardware, Minecraft version, drivers, and mod compatibility; no fixed FPS increase is guaranteed.
