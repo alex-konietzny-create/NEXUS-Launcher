@@ -65,6 +65,8 @@
     try {
       const items=await invoke("getInstances");
       document.getElementById("instances-list").innerHTML=items.map(x=>'<div class="version-row"><div><strong>'+escapeHtml(x.name)+'</strong><small>Minecraft '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'<br>'+escapeHtml(x.directory)+'</small></div><span class="coming-pill">LOCAL</span></div>').join("") || '<div class="tool-status">No instances yet. Create one above to get started.</div>';
+      const destination=document.getElementById("sync-instance");
+      if(destination){const selected=destination.value;destination.innerHTML='<option value="">Choose destination instance</option>'+items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.minecraftVersion)+'</option>').join("");destination.value=selected;}
       setText("instances-status",items.length+" isolated instance(s) found.");
     } catch(e) {setText("instances-status","Could not load instances: "+e.message);}
   }
@@ -74,6 +76,7 @@
     try {const result=await invoke("getDefaultMinecraftDirectory");document.getElementById("sync-source").value=result.path;setText("sync-status","Default Minecraft folder located. Choose folders and preview.");}
     catch(e){setText("sync-status","Could not locate the default folder: "+e.message);}
   });
+  let lastSyncPreview = null;
   document.getElementById("preview-sync")?.addEventListener("click",async()=>{
     const source=document.getElementById("sync-source").value.trim();
     const folders=[...document.querySelectorAll(".sync-checks input:checked")].map(x=>x.value);
@@ -81,9 +84,26 @@
     setText("sync-status","Scanning selected folders safely…");output.innerHTML="";
     try {
       const result=await invoke("previewSync",{source,folders});
+      lastSyncPreview={source,folders:folders.slice(),totalFiles:result.totalFiles,totalBytes:result.totalBytes};
       output.innerHTML=result.folders.map(f=>'<div class="version-row"><div><strong>'+escapeHtml(f.name)+'</strong><small>'+Number(f.fileCount).toLocaleString()+' files · '+(f.totalBytes/1048576).toFixed(1)+' MB</small></div><span class="coming-pill">PREVIEW</span></div>').join("");
       setText("sync-status",result.totalFiles.toLocaleString()+" files · "+(result.totalBytes/1048576).toFixed(1)+" MB total. Preview only — no files were changed.");
-    } catch(e){setText("sync-status","Preview failed: "+e.message);}
+    } catch(e){lastSyncPreview=null;setText("sync-status","Preview failed: "+e.message);}
+  });
+  document.getElementById("import-sync")?.addEventListener("click",async()=>{
+    const destination=document.getElementById("sync-instance").value;
+    if(!lastSyncPreview){setText("sync-status","Run a fresh preview before importing.");return;}
+    if(!destination){setText("sync-status","Choose a destination instance first.");return;}
+    const source=document.getElementById("sync-source").value.trim();
+    const folders=[...document.querySelectorAll(".sync-checks input:checked")].map(x=>x.value);
+    if(source!==lastSyncPreview.source||folders.join("|")!==lastSyncPreview.folders.join("|")){lastSyncPreview=null;setText("sync-status","The source or selection changed. Preview again before importing.");return;}
+    const confirmed=window.confirm("Import "+lastSyncPreview.totalFiles+" files into the selected NEXUS instance? Existing files will never be overwritten. This cannot be automatically undone.");
+    if(!confirmed)return;
+    setText("sync-status","Importing files without overwriting existing files…");
+    try{
+      const result=await invoke("importSync",{source,instanceId:destination,folders});
+      setText("sync-status","Import complete: "+result.copiedFiles+" copied, "+result.skippedExistingFiles+" existing files skipped · "+(result.copiedBytes/1048576).toFixed(1)+" MB copied.");
+      lastSyncPreview=null;
+    }catch(e){setText("sync-status","Import failed: "+e.message);}
   });
   document.getElementById("create-instance")?.addEventListener("click",async()=>{
     const name=document.getElementById("instance-name").value.trim();
