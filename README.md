@@ -5,14 +5,14 @@ A Windows-first Minecraft launcher focused on a polished interface, safe instanc
 **Status:** Initial scaffold. The launcher UI shell is being built; Minecraft authentication, installation, mod discovery, and launch workflows are not implemented yet.
 
 ## Planned stack
-- C# / .NET 8
+- C# / .NET 10
 - WPF desktop shell
 - Microsoft Edge WebView2 for the animated HTML/CSS/JavaScript interface
 - Separate core services for Minecraft versions, accounts, mods, performance profiles, and folder sync
 
 ## Requirements
 - Windows 10/11
-- .NET 8 SDK
+- .NET 10 SDK
 - Microsoft Edge WebView2 Runtime
 
 ## Build
@@ -20,6 +20,10 @@ Open NEXUS-Launcher.sln in Visual Studio 2022, or run:
 
     dotnet restore .\NEXUS-Launcher.sln
     dotnet build .\NEXUS-Launcher.sln -c Release
+
+## Releases
+
+Tagged releases (`v*`) are published as a self-contained Windows x64 single-file executable. The release workflow uploads only `NEXUS Launcher.exe` as a release asset. Microsoft Edge WebView2 Runtime is still required on the target PC.
 
 ## Project layout
 - src/Nexus.Launcher — WPF desktop host and WebView2 UI
