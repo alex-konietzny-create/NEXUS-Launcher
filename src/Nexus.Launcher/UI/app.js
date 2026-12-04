@@ -1,5 +1,5 @@
 (() => {
-  const labels = { overview:"Overview",performance:"Performance",modpacks:"Modpacks",mods:"Discover Mods",versions:"Versions",instances:"My Instances",sync:"Folder Sync",settings:"Settings" };
+  const labels = { overview:"Overview",performance:"Performance",modpacks:"Modpacks",mods:"Discover Mods",modmanager:"Mod Manager",versions:"Versions",instances:"My Instances",sync:"Folder Sync",settings:"Settings" };
   const pending = new Map();
   let requestCounter = 0;
   function showPage(name) {
@@ -8,7 +8,8 @@
     document.querySelectorAll(".nav-item[data-page]").forEach(b => b.classList.toggle("active",b.dataset.page === name));
     document.getElementById("current-section").textContent = labels[name];
     if (name === "versions") loadVersions();
-    if (name === "instances" || name === "sync" || name === "mods") loadInstances();
+    if (name === "instances" || name === "sync" || name === "mods" || name === "modmanager") loadInstances();
+    if (name === "modmanager") loadManagedMods();
   }
   document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.page)));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.go)));
@@ -77,9 +78,9 @@
     try {
       const items=await invoke("getInstances");
       document.getElementById("instances-list").innerHTML=items.map(x=>'<div class="version-row"><div><strong>'+escapeHtml(x.name)+'</strong><small>Minecraft '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'<br>'+escapeHtml(x.directory)+'</small></div><span class="coming-pill">LOCAL</span></div>').join("") || '<div class="tool-status">No instances yet. Create one above to get started.</div>';
-      for(const id of ["sync-instance","mod-instance"]){
+      for(const id of ["sync-instance","mod-instance","manager-instance"]){
         const destination=document.getElementById(id);
-      if(destination){const selected=destination.value;destination.innerHTML='<option value="">'+(id==="sync-instance"?"Choose destination instance":"Install target instance")+'</option>'+items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'</option>').join("");destination.value=selected;}
+      if(destination){const selected=destination.value;destination.innerHTML='<option value="">'+(id==="sync-instance"?"Choose destination instance":(id==="manager-instance"?"Choose instance":"Install target instance"))+'</option>'+items.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.minecraftVersion)+' · '+escapeHtml(x.loader)+'</option>').join("");destination.value=selected;}
       }
       setText("instances-status",items.length+" isolated instance(s) found.");
     } catch(e) {setText("instances-status","Could not load instances: "+e.message);}
@@ -119,6 +120,44 @@
       lastSyncPreview=null;
     }catch(e){setText("sync-status","Import failed: "+e.message);}
   });
+
+  async function loadManagedMods() {
+    const instanceId=document.getElementById("manager-instance")?.value;
+    const output=document.getElementById("managed-mods-list");
+    if(!output)return;
+    if(!instanceId){output.innerHTML="";setText("manager-status","Choose a NEXUS instance to inspect its mods.");return;}
+    setText("manager-status","Loading mods…");output.innerHTML="";
+    try{
+      const data=await invoke("getManagedMods",{instanceId});
+      const mods=data.mods||[];
+      output.innerHTML=mods.map(mod=>'<div class="version-row"><div><strong>'+escapeHtml(mod.fileName)+'</strong><small>'+(mod.enabled?"Enabled":"Disabled")+' · '+(Number(mod.sizeBytes)/1048576).toFixed(2)+' MB</small></div><div class="mod-actions"><button class="secondary-button mod-toggle" data-file="'+escapeHtml(mod.fileName)+'" data-enabled="'+(!mod.enabled)+'">'+(mod.enabled?"Disable":"Enable")+'</button><button class="secondary-button mod-remove" data-file="'+escapeHtml(mod.fileName)+'">Remove</button></div></div>').join("") || '<div class="tool-status">No JAR mods found in this instance.</div>';
+      setText("manager-status",mods.length+" mod file(s) in "+data.instanceName+".");
+    }catch(e){setText("manager-status","Could not load mods: "+e.message);}
+  }
+  document.getElementById("manager-instance")?.addEventListener("change",loadManagedMods);
+  document.getElementById("refresh-managed-mods")?.addEventListener("click",loadManagedMods);
+  document.getElementById("managed-mods-list")?.addEventListener("click",async event=>{
+    const toggle=event.target.closest(".mod-toggle");
+    const remove=event.target.closest(".mod-remove");
+    if(!toggle&&!remove)return;
+    const instanceId=document.getElementById("manager-instance").value;
+    const fileName=(toggle||remove).dataset.file;
+    if(remove&&!window.confirm("Permanently remove "+fileName+" from this instance?"))return;
+    const buttons=[...document.querySelectorAll("#managed-mods-list button")];
+    buttons.forEach(button=>button.disabled=true);
+    try{
+      if(toggle){
+        const enabled=toggle.dataset.enabled==="true";
+        await invoke("setModEnabled",{instanceId,fileName,enabled});
+        setText("manager-status",(enabled?"Enabled ":"Disabled ")+fileName+".");
+      }else{
+        await invoke("removeMod",{instanceId,fileName});
+        setText("manager-status","Removed "+fileName+".");
+      }
+      await loadManagedMods();
+    }catch(e){setText("manager-status","Mod operation failed: "+e.message);buttons.forEach(button=>button.disabled=false);}
+  });
+
   document.getElementById("create-instance")?.addEventListener("click",async()=>{
     const name=document.getElementById("instance-name").value.trim();
     const version=document.getElementById("instance-version").value.trim();
