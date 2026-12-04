@@ -1,0 +1,14 @@
+[Bb]in/
+[Oo]bj/
+out/
+publish/
+artifacts/
+.vs/
+*.user
+*.suo
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+appsettings.Local.json
