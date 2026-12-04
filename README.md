@@ -2,7 +2,7 @@
 
 A Windows-first Minecraft launcher focused on a polished interface, safe instance management, mod discovery, and configurable performance tools.
 
-**Status:** Early development preview. The current build includes the WPF/WebView2 desktop shell, Modrinth search, official Minecraft release listing, isolated instance-folder creation, and a safe folder-sync preview/import workflow. It does **not** yet authenticate Microsoft accounts, install Minecraft, download/install mods, install mod loaders, or launch the game.
+**Status:** Early development preview. The current build includes the WPF/WebView2 desktop shell, Modrinth search, official Minecraft release listing, isolated instance-folder creation, and a safe folder-sync preview/import workflow. It does **not** yet authenticate Microsoft accounts, install Minecraft or mod loaders, launch the game, or provide full performance-profile controls. Modrinth installation is available for existing modded instances; it does not install the loader itself.
 
 ## Stack
 - C# / .NET 10
@@ -27,6 +27,7 @@ Tagged releases (`v*`) are published as a self-contained Windows x64 single-file
 - Dark launcher dashboard with navigation and animated styling.
 - Official Mojang release manifest lookup.
 - Modrinth project search with Minecraft version and loader filters.
+- Install listed Modrinth mod files into a selected Fabric/Forge/NeoForge/Quilt instance, with required project dependencies and no-overwrite file handling.
 - Create and list isolated local NEXUS instance folders.
 - Preview selected folders from an existing Minecraft directory.
 - Import selected files into an instance after a fresh preview and explicit confirmation. Existing files are never overwritten; symbolic links and junctions are skipped/rejected. This import is non-destructive to the source, but it does not yet create a separate backup archive.
@@ -35,7 +36,7 @@ Tagged releases (`v*`) are published as a self-contained Windows x64 single-file
 1. Complete core service tests and harden folder import.
 2. Secure Microsoft sign-in and Minecraft entitlement checks.
 3. Minecraft vanilla installation and launch lifecycle.
-4. Modrinth version/dependency-aware downloads and installation.
+4. Expand Modrinth version/dependency-aware installation, integrity verification, and mod management.
 5. CurseForge integration subject to API access and platform terms.
 6. Performance profiles and compatible optimization suggestions.
 7. Settings, diagnostics, packaging validation, and release automation.
