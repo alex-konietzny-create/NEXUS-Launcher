@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly InstanceService _instanceService;
     private readonly ModrinthClient _modrinthClient;
     private readonly ModrinthInstallService _modrinthInstallService;
+    private readonly ModManagerService _modManagerService = new();
     private readonly MinecraftDirectoryService _directoryService = new();
     private readonly FolderSyncService _folderSyncService = new();
 
@@ -70,6 +71,9 @@ public partial class MainWindow : Window
                 "getVersions" => await GetVersionsAsync(),
                 "searchMods" => await SearchModsAsync(parameters),
                 "installMod" => await InstallModAsync(parameters),
+                "getManagedMods" => await GetManagedModsAsync(parameters),
+                "setModEnabled" => await SetModEnabledAsync(parameters),
+                "removeMod" => await RemoveModAsync(parameters),
                 "getInstances" => await _instanceService.GetInstancesAsync(),
                 "getDefaultMinecraftDirectory" => new { path = _directoryService.GetDefaultMinecraftDirectory() },
                 "previewSync" => await PreviewSyncAsync(parameters),
@@ -119,6 +123,43 @@ public partial class MainWindow : Window
         if (!directory.StartsWith(root, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The selected instance path is outside NEXUS storage.");
         return await _modrinthInstallService.InstallAsync(projectId, instance);
+    }
+
+
+    private async Task<object> GetManagedModsAsync(JsonElement p)
+    {
+        var instance = await FindInstanceAsync(p);
+        return await _modManagerService.GetModsAsync(instance);
+    }
+
+    private async Task<object> SetModEnabledAsync(JsonElement p)
+    {
+        var instance = await FindInstanceAsync(p);
+        var fileName = p.GetProperty("fileName").GetString() ?? "";
+        var enabled = p.GetProperty("enabled").GetBoolean();
+        return await _modManagerService.SetEnabledAsync(instance, fileName, enabled);
+    }
+
+    private async Task<object> RemoveModAsync(JsonElement p)
+    {
+        var instance = await FindInstanceAsync(p);
+        var fileName = p.GetProperty("fileName").GetString() ?? "";
+        await _modManagerService.RemoveAsync(instance, fileName);
+        return new { removed = true, fileName };
+    }
+
+    private async Task<Nexus.Core.Models.MinecraftInstance> FindInstanceAsync(JsonElement p)
+    {
+        var instanceId = p.GetProperty("instanceId").GetString() ?? "";
+        var instances = await _instanceService.GetInstancesAsync();
+        var instance = instances.SingleOrDefault(x => string.Equals(x.Id, instanceId, StringComparison.Ordinal));
+        if (instance is null)
+            throw new InvalidOperationException("Choose a valid NEXUS instance.");
+        var root = Path.GetFullPath(_instanceService.InstancesRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var directory = Path.GetFullPath(instance.Directory);
+        if (!directory.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The selected instance path is outside NEXUS storage.");
+        return instance;
     }
 
     private async Task<object> PreviewSyncAsync(JsonElement p)
