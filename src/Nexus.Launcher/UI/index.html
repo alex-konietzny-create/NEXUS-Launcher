@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090b12">
+<title>NEXUS Launcher</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<div class="app-shell">
+<aside class="sidebar">
+<a class="brand" href="#"><span class="brand-mark">N</span><span class="brand-copy"><strong>NEXUS</strong><small>MINECRAFT LAUNCHER</small></span></a>
+<div class="nav-label">WORKSPACE</div>
+<nav class="navigation" aria-label="Main navigation">
+<button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>Overview</button>
+<button class="nav-item" data-page="performance"><span class="nav-icon">◈</span>Performance</button>
+<button class="nav-item" data-page="modpacks"><span class="nav-icon">▦</span>Modpacks</button>
+<button class="nav-item" data-page="mods"><span class="nav-icon">✳</span>Discover Mods</button>
+<button class="nav-item" data-page="versions"><span class="nav-icon">◷</span>Versions</button>
+</nav>
+<div class="nav-label library-label">LIBRARY</div>
+<nav class="navigation" aria-label="Library navigation">
+<button class="nav-item" data-page="instances"><span class="nav-icon">▣</span>My Instances</button>
+<button class="nav-item" data-page="sync"><span class="nav-icon">⇄</span>Folder Sync</button>
+</nav>
+<div class="sidebar-bottom">
+<button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
+<div class="profile-card"><div class="avatar">N</div><div class="profile-copy"><strong>Local Profile</strong><small>Not signed in</small></div><span class="status-dot"></span></div>
+<div class="build-label">NEXUS PREVIEW <span>0.1.0</span></div>
+</div>
+</aside>
+<main class="main-content">
+<header class="topbar"><div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="current-section">Overview</strong></div><div class="topbar-actions"><span class="system-status"><i></i>SYSTEM READY</span><button class="icon-button" aria-label="Notifications">♧</button></div></header>
+<section class="page active-page" id="page-overview">
+<div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span>YOUR MINECRAFT, REIMAGINED</div><h1>Ready when <span>you are.</span></h1><p class="subtitle">Your worlds. Your mods. Your performance. All in one place.</p></div><div class="date-chip"><span class="date-dot"></span>LAUNCHER PREVIEW</div></div>
+<div class="hero-card"><div class="hero-grid"></div><div class="hero-content"><div class="hero-tag"><span></span>NEXUS PERFORMANCE ENGINE</div><h2>Make every<br><em>frame count.</em></h2><p>Build your ideal Minecraft setup with performance profiles and a clean, organized mod library.</p><button class="primary-button" data-go="performance">Explore performance <span>↗</span></button></div><div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-core"><div class="core-inner">N</div></div><div class="hero-footnote">OPTIMIZED WORKFLOW <span>•</span> BUILT FOR PLAY</div></div>
+<div class="section-heading"><div><div class="eyebrow">YOUR CONTROL CENTER</div><h3>Quick access</h3></div><span class="muted">Choose where to go next</span></div>
+<div class="quick-grid">
+<button class="quick-card" data-go="mods"><span class="quick-icon purple">✳</span><span class="quick-title">Discover mods</span><span class="quick-desc">Explore your next setup</span><span class="quick-arrow">↗</span></button>
+<button class="quick-card" data-go="modpacks"><span class="quick-icon blue">▦</span><span class="quick-title">Modpacks</span><span class="quick-desc">Organize complete profiles</span><span class="quick-arrow">↗</span></button>
+<button class="quick-card" data-go="sync"><span class="quick-icon green">⇄</span><span class="quick-title">Folder sync</span><span class="quick-desc">Bring your setup into NEXUS</span><span class="quick-arrow">↗</span></button>
+</div>
+<div class="notice"><span class="notice-icon">✦</span><div><strong>Early preview</strong><p>This is the first interface scaffold. Game installation, account sign-in, mod downloads, and launching will be added in later milestones.</p></div></div>
+</section>
+<section class="page placeholder-page" id="page-performance"><div class="eyebrow">TUNE YOUR EXPERIENCE</div><h1>Performance <span>center.</span></h1><p class="subtitle">Performance profiles and safe configuration tools are coming here.</p><div class="coming-card"><div class="coming-symbol">◈</div><h3>Built for smoother sessions</h3><p>Hardware-aware presets, memory settings, and compatible optimization mod suggestions.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<section class="page placeholder-page" id="page-modpacks"><div class="eyebrow">YOUR SETUPS</div><h1>Modpacks <span>library.</span></h1><p class="subtitle">Keep different Minecraft setups organized and independent.</p><div class="coming-card"><div class="coming-symbol">▦</div><h3>One place for every playstyle</h3><p>Create isolated instances and manage their versions, loaders, and mods.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<section class="page placeholder-page" id="page-mods"><div class="eyebrow">MOD DISCOVERY</div><h1>Find your next <span>favorite.</span></h1><p class="subtitle">A unified in-launcher catalog for the Minecraft modding community.</p><div class="coming-card"><div class="coming-symbol">✳</div><h3>Modrinth + CurseForge</h3><p>Search, filter by game version and loader, inspect project details, and manage installs without opening a browser.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<section class="page placeholder-page" id="page-versions"><div class="eyebrow">GAME BUILDS</div><h1>Version <span>manager.</span></h1><p class="subtitle">Choose and maintain the Minecraft versions you want to play.</p><div class="coming-card"><div class="coming-symbol">◷</div><h3>Your versions, your choice</h3><p>Version manifests, loaders, and per-instance game configuration.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<section class="page placeholder-page" id="page-instances"><div class="eyebrow">YOUR LIBRARY</div><h1>My <span>instances.</span></h1><p class="subtitle">Independent game folders for clean, reliable setups.</p><div class="coming-card"><div class="coming-symbol">▣</div><h3>Keep every setup separate</h3><p>Manage game directories and launch configurations safely.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<section class="page placeholder-page" id="page-sync"><div class="eyebrow">MOVE YOUR SETUP</div><h1>Folder <span>sync.</span></h1><p class="subtitle">Import existing Minecraft settings and files with a review before changes are made.</p><div class="coming-card"><div class="coming-symbol">⇄</div><h3>Your existing setup comes with you</h3><p>Preview selected folders, protect saves, and create backups before syncing.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<section class="page placeholder-page" id="page-settings"><div class="eyebrow">PREFERENCES</div><h1>Launcher <span>settings.</span></h1><p class="subtitle">Make NEXUS feel like your own.</p><div class="coming-card"><div class="coming-symbol">⚙</div><h3>Control your experience</h3><p>Appearance, animations, storage locations, and application preferences.</p><span class="coming-pill">IN DEVELOPMENT</span></div></section>
+<footer class="footer"><span>NEXUS LAUNCHER <b>·</b> EARLY PREVIEW</span><span>MADE FOR YOUR NEXT ADVENTURE</span></footer>
+</main></div><script src="app.js"></script>
+</body></html>
