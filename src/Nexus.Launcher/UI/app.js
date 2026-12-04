@@ -8,7 +8,7 @@
     document.querySelectorAll(".nav-item[data-page]").forEach(b => b.classList.toggle("active",b.dataset.page === name));
     document.getElementById("current-section").textContent = labels[name];
     if (name === "versions") loadVersions();
-    if (name === "instances") loadInstances();
+    if (name === "instances" || name === "sync") loadInstances();
   }
   document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.page)));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click",()=>showPage(b.dataset.go)));
