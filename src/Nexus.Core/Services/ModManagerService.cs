@@ -64,6 +64,8 @@ public sealed class ModManagerService
         if (!mods.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
                 StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Invalid mods directory.");
+        if (Directory.Exists(mods) && IsLink(mods))
+            throw new InvalidOperationException("The mods folder is a link; NEXUS will not follow it.");
         return mods;
     }
 
